@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Shuffle,
@@ -8,11 +8,13 @@ import {
   XCircle,
   Sparkles,
   Languages,
-  Key,
   ChevronDown,
   Volume2,
   BookOpen,
   Zap,
+  Trash2,
+  Shield,
+  Save,
 } from "lucide-react";
 
 interface WordCard {
@@ -23,6 +25,16 @@ interface WordCard {
   example?: string;
   flipped: boolean;
   learned: boolean | null;
+}
+
+interface SavedSession {
+  cards: WordCard[];
+  sourceLang: string;
+  targetLang: string;
+  topic: string;
+  difficulty: string;
+  score: { learned: number; notLearned: number };
+  savedAt: string;
 }
 
 const LANGUAGES = [
@@ -67,31 +79,108 @@ const TOPICS = [
   "numbers and time",
 ];
 
+// LocalStorage keys
+const STORAGE_KEYS = {
+  API_KEY: "wordflip_api_key",
+  SESSION: "wordflip_session",
+  SETTINGS: "wordflip_settings",
+};
+
 function App() {
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem("openrouter_api_key") || "");
+  // Load saved state from localStorage
+  const loadSavedSession = (): SavedSession | null => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SESSION);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error("Failed to load saved session:", e);
+    }
+    return null;
+  };
+
+  const loadSavedSettings = () => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error("Failed to load saved settings:", e);
+    }
+    return null;
+  };
+
+  const savedSession = loadSavedSession();
+  const savedSettings = loadSavedSettings();
+
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem(STORAGE_KEYS.API_KEY) || "");
+  const [showSetup, setShowSetup] = useState(!localStorage.getItem(STORAGE_KEYS.API_KEY));
+  const [setupKeyInput, setSetupKeyInput] = useState("");
   const [showSettings, setShowSettings] = useState(false);
-  const [sourceLang, setSourceLang] = useState("persian");
-  const [targetLang, setTargetLang] = useState("german");
-  const [topic, setTopic] = useState("everyday conversation");
-  const [cards, setCards] = useState<WordCard[]>([]);
+  const [sourceLang, setSourceLang] = useState(savedSettings?.sourceLang || "persian");
+  const [targetLang, setTargetLang] = useState(savedSettings?.targetLang || "german");
+  const [topic, setTopic] = useState(savedSettings?.topic || "everyday conversation");
+  const [difficulty, setDifficulty] = useState<"beginner" | "intermediate" | "advanced">(
+    (savedSettings?.difficulty as "beginner" | "intermediate" | "advanced") || "beginner"
+  );
+  const [cards, setCards] = useState<WordCard[]>(savedSession?.cards || []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [score, setScore] = useState({ learned: 0, notLearned: 0 });
-  const [difficulty, setDifficulty] = useState<"beginner" | "intermediate" | "advanced">("beginner");
+  const [score, setScore] = useState(savedSession?.score || { learned: 0, notLearned: 0 });
+  const [showChangeKey, setShowChangeKey] = useState(false);
+  const [newKeyInput, setNewKeyInput] = useState("");
 
   const sourceLangObj = LANGUAGES.find((l) => l.code === sourceLang)!;
   const targetLangObj = LANGUAGES.find((l) => l.code === targetLang)!;
 
-  const saveApiKey = (key: string) => {
-    setApiKey(key);
-    localStorage.setItem("openrouter_api_key", key);
+  // Save session to localStorage whenever cards or score change
+  useEffect(() => {
+    if (cards.length > 0) {
+      const session: SavedSession = {
+        cards,
+        sourceLang,
+        targetLang,
+        topic,
+        difficulty,
+        score,
+        savedAt: new Date().toISOString(),
+      };
+      try {
+        localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(session));
+      } catch (e) {
+        console.error("Failed to save session:", e);
+      }
+    }
+  }, [cards, score, sourceLang, targetLang, topic, difficulty]);
+
+  // Save settings to localStorage
+  useEffect(() => {
+    const settings = { sourceLang, targetLang, topic, difficulty };
+    try {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    } catch (e) {
+      console.error("Failed to save settings:", e);
+    }
+  }, [sourceLang, targetLang, topic, difficulty]);
+
+  const completeSetup = () => {
+    if (!setupKeyInput.trim()) return;
+    setApiKey(setupKeyInput.trim());
+    localStorage.setItem(STORAGE_KEYS.API_KEY, setupKeyInput.trim());
+    setShowSetup(false);
+    setSetupKeyInput("");
+  };
+
+  const changeApiKey = () => {
+    if (!newKeyInput.trim()) return;
+    setApiKey(newKeyInput.trim());
+    localStorage.setItem(STORAGE_KEYS.API_KEY, newKeyInput.trim());
+    setShowChangeKey(false);
+    setNewKeyInput("");
   };
 
   const generateCards = useCallback(async () => {
     if (!apiKey.trim()) {
-      setError("Please enter your OpenRouter API key first!");
-      setShowSettings(true);
+      setShowSetup(true);
       return;
     }
 
@@ -250,8 +339,90 @@ Rules:
     setCards([]);
     setCurrentIndex(0);
     setScore({ learned: 0, notLearned: 0 });
+    localStorage.removeItem(STORAGE_KEYS.SESSION);
   };
 
+  const clearAllData = () => {
+    localStorage.removeItem(STORAGE_KEYS.SESSION);
+    localStorage.removeItem(STORAGE_KEYS.SETTINGS);
+    setCards([]);
+    setScore({ learned: 0, notLearned: 0 });
+    setSourceLang("persian");
+    setTargetLang("german");
+    setTopic("everyday conversation");
+    setDifficulty("beginner");
+  };
+
+  // ==================== FIRST TIME SETUP SCREEN ====================
+  if (showSetup) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 text-white flex items-center justify-center px-4">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="max-w-md w-full"
+        >
+          <div className="text-center mb-8">
+            <motion.div
+              animate={{ rotate: [0, 10, -10, 0] }}
+              transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
+              className="inline-block mb-4"
+            >
+              <BookOpen className="w-16 h-16 text-purple-400" />
+            </motion.div>
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent mb-2">
+              Welcome to WordFlip
+            </h1>
+            <p className="text-gray-400">
+              AI-powered flashcard game for learning new languages
+            </p>
+          </div>
+
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2 text-sm text-gray-400">
+              <Shield className="w-4 h-4 text-green-400" />
+              <span>Your key is stored locally and never sent anywhere except OpenRouter</span>
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-300 mb-2 block">
+                Enter your OpenRouter API Key
+              </label>
+              <input
+                type="password"
+                value={setupKeyInput}
+                onChange={(e) => setSetupKeyInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && completeSetup()}
+                placeholder="sk-or-v1-..."
+                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:border-purple-500 text-white placeholder-gray-500"
+                autoFocus
+              />
+            </div>
+
+            <button
+              onClick={completeSetup}
+              disabled={!setupKeyInput.trim()}
+              className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg font-semibold shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 transition-shadow disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <Sparkles className="w-5 h-5" />
+              Get Started
+            </button>
+
+            <a
+              href="https://openrouter.ai/keys"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-center text-sm text-purple-400 hover:text-purple-300 underline"
+            >
+              Don't have a key? Get one at openrouter.ai →
+            </a>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ==================== MAIN APP ====================
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 text-white">
       {/* Header */}
@@ -268,16 +439,23 @@ Rules:
               WordFlip
             </h1>
           </div>
-          <button
-            onClick={() => setShowSettings(!showSettings)}
-            className="p-2 rounded-lg hover:bg-white/10 transition-colors"
-          >
-            <Settings className="w-6 h-6 text-gray-300" />
-          </button>
+          <div className="flex items-center gap-2">
+            {/* API status indicator */}
+            <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-full bg-green-500/10 border border-green-500/20">
+              <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+              <span className="text-xs text-green-400">API Connected</span>
+            </div>
+            <button
+              onClick={() => setShowSettings(!showSettings)}
+              className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+            >
+              <Settings className="w-6 h-6 text-gray-300" />
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Settings Panel */}
+      {/* Settings Panel - NO API KEY VISIBLE */}
       <AnimatePresence>
         {showSettings && (
           <motion.div
@@ -288,30 +466,6 @@ Rules:
             className="overflow-hidden border-b border-white/10"
           >
             <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
-              {/* API Key */}
-              <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
-                <div className="flex-1 w-full">
-                  <label className="text-sm text-gray-400 mb-1 flex items-center gap-2">
-                    <Key className="w-4 h-4" /> OpenRouter API Key
-                  </label>
-                  <input
-                    type="password"
-                    value={apiKey}
-                    onChange={(e) => saveApiKey(e.target.value)}
-                    placeholder="sk-or-v1-..."
-                    className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:border-purple-500 text-white placeholder-gray-500"
-                  />
-                </div>
-                <a
-                  href="https://openrouter.ai/keys"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-purple-400 hover:text-purple-300 underline whitespace-nowrap"
-                >
-                  Get API Key →
-                </a>
-              </div>
-
               {/* Language Selection */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -393,6 +547,59 @@ Rules:
                   </div>
                 </div>
               </div>
+
+              {/* Data Management */}
+              <div className="border-t border-white/10 pt-4 flex flex-wrap gap-3 items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <Save className="w-4 h-4" />
+                  <span>Cards auto-saved to this device</span>
+                </div>
+                <div className="flex gap-2">
+                  {/* Change API Key - hidden behind a toggle */}
+                  {!showChangeKey ? (
+                    <button
+                      onClick={() => setShowChangeKey(true)}
+                      className="px-3 py-1.5 text-xs bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-gray-500 hover:text-gray-300 transition-colors"
+                    >
+                      Change API Key
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="password"
+                        value={newKeyInput}
+                        onChange={(e) => setNewKeyInput(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && changeApiKey()}
+                        placeholder="New API key..."
+                        className="px-3 py-1.5 text-sm bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:border-purple-500 text-white placeholder-gray-500 w-48"
+                        autoFocus
+                      />
+                      <button
+                        onClick={changeApiKey}
+                        disabled={!newKeyInput.trim()}
+                        className="px-3 py-1.5 text-xs bg-purple-600 hover:bg-purple-700 rounded-lg text-white disabled:opacity-50 transition-colors"
+                      >
+                        Save
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowChangeKey(false);
+                          setNewKeyInput("");
+                        }}
+                        className="px-3 py-1.5 text-xs bg-white/10 hover:bg-white/20 rounded-lg text-gray-400 transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    onClick={clearAllData}
+                    className="px-3 py-1.5 text-xs bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-colors flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3 h-3" /> Clear All Data
+                  </button>
+                </div>
+              </div>
             </div>
           </motion.div>
         )}
@@ -451,11 +658,6 @@ Rules:
               <Sparkles className="w-5 h-5" />
               Generate Flashcards
             </motion.button>
-            {!apiKey && (
-              <p className="mt-4 text-sm text-yellow-400/80">
-                ⚠️ Don't forget to add your OpenRouter API key in settings!
-              </p>
-            )}
           </motion.div>
         )}
 
@@ -684,7 +886,11 @@ Rules:
                     </button>
                     <button
                       onClick={() => {
-                        setCards((prev) => prev.filter((c) => c.learned === false).map((c) => ({ ...c, flipped: false, learned: null })));
+                        setCards((prev) =>
+                          prev
+                            .filter((c) => c.learned === false)
+                            .map((c) => ({ ...c, flipped: false, learned: null }))
+                        );
                         setScore({ learned: 0, notLearned: 0 });
                       }}
                       className="px-5 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg font-medium flex items-center gap-2 transition-colors"
@@ -702,7 +908,7 @@ Rules:
       {/* Footer */}
       <footer className="border-t border-white/10 mt-12">
         <div className="max-w-6xl mx-auto px-4 py-4 text-center text-sm text-gray-500">
-          Powered by OpenRouter AI • Flip cards to reveal translations •{" "}
+          Powered by OpenRouter AI • Cards saved locally on your device •{" "}
           <span className="text-purple-400">
             {sourceLangObj.flag} → {targetLangObj.flag}
           </span>
