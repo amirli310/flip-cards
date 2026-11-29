@@ -515,87 +515,92 @@ Rules:
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
-                  className="perspective-1000"
-                  style={{ perspective: "1000px" }}
                 >
-                  <motion.div
-                    className={`relative w-full cursor-pointer transition-transform duration-500 ${
-                      card.flipped ? "" : ""
-                    }`}
-                    style={{
-                      transformStyle: "preserve-3d",
-                      transform: card.flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-                      transition: "transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)",
-                    }}
-                    onClick={() => flipCard(card.id)}
-                    whileHover={{ scale: 1.02 }}
-                  >
-                    {/* Front */}
+                  <div className="flip-card-container">
                     <div
-                      className={`w-full min-h-[220px] rounded-xl p-5 flex flex-col items-center justify-center text-center border-2 ${
-                        card.learned === true
-                          ? "border-green-500/50 bg-green-500/10"
-                          : card.learned === false
-                          ? "border-red-500/50 bg-red-500/10"
-                          : "border-white/20 bg-white/5 hover:border-purple-500/50 hover:bg-white/10"
-                      }`}
-                      style={{ backfaceVisibility: "hidden" }}
+                      className={`flip-card-inner ${card.flipped ? "flipped" : ""}`}
+                      onClick={() => flipCard(card.id)}
                     >
-                      <div className="text-xs text-gray-500 mb-2 uppercase tracking-wider">
-                        {sourceLangObj.flag} {sourceLangObj.name.split(" ")[0]}
-                      </div>
-                      <div className="text-2xl font-bold mb-2" dir={sourceLang === "persian" || sourceLang === "arabic" || sourceLang === "hebrew" ? "rtl" : "ltr"}>
-                        {card.source}
-                      </div>
-                      {card.pronunciation && (
-                        <div className="text-sm text-purple-300 italic">/{card.pronunciation}/</div>
-                      )}
-                      <div className="mt-3 text-xs text-gray-500">Tap to flip</div>
-                    </div>
-
-                    {/* Back */}
-                    <div
-                      className={`absolute inset-0 w-full min-h-[220px] rounded-xl p-5 flex flex-col items-center justify-center text-center border-2 ${
-                        card.learned === true
-                          ? "border-green-500/50 bg-green-500/10"
-                          : card.learned === false
-                          ? "border-red-500/50 bg-red-500/10"
-                          : "border-purple-500/50 bg-purple-500/10"
-                      }`}
-                      style={{
-                        backfaceVisibility: "hidden",
-                        transform: "rotateY(180deg)",
-                      }}
-                    >
-                      <div className="text-xs text-gray-500 mb-2 uppercase tracking-wider">
-                        {targetLangObj.flag} {targetLangObj.name.split(" ")[0]}
-                      </div>
-                      <div className="text-2xl font-bold mb-2" dir={targetLang === "persian" || targetLang === "arabic" || targetLang === "hebrew" ? "rtl" : "ltr"}>
-                        {card.target}
-                      </div>
-                      {card.example && (
-                        <div className="text-xs text-gray-400 mt-1 italic line-clamp-2">
-                          {card.example}
-                        </div>
-                      )}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          speak(card.target, targetLang);
-                        }}
-                        className="mt-2 p-1.5 rounded-full hover:bg-white/10 transition-colors"
+                      {/* Front - Source Language */}
+                      <div
+                        className={`flip-card-face flip-card-front rounded-xl p-5 flex flex-col items-center justify-center text-center border-2 ${
+                          card.learned === true
+                            ? "border-green-500/50 bg-green-900/20"
+                            : card.learned === false
+                            ? "border-red-500/50 bg-red-900/20"
+                            : "border-white/20 bg-white/5 hover:border-purple-400/50"
+                        }`}
                       >
-                        <Volume2 className="w-4 h-4 text-purple-300" />
-                      </button>
+                        <div className="text-xs text-gray-500 mb-3 uppercase tracking-wider">
+                          {sourceLangObj.flag} {sourceLangObj.name.split(" ")[0]}
+                        </div>
+                        <div
+                          className="text-2xl font-bold mb-2"
+                          dir={
+                            sourceLang === "persian" || sourceLang === "arabic" || sourceLang === "hebrew"
+                              ? "rtl"
+                              : "ltr"
+                          }
+                        >
+                          {card.source}
+                        </div>
+                        {card.pronunciation && (
+                          <div className="text-sm text-purple-300 italic mt-1">
+                            /{card.pronunciation}/
+                          </div>
+                        )}
+                        <div className="mt-4 text-xs text-gray-500 flex items-center gap-1">
+                          <RotateCcw className="w-3 h-3" /> Tap to flip
+                        </div>
+                      </div>
+
+                      {/* Back - Target Language */}
+                      <div
+                        className={`flip-card-face flip-card-back rounded-xl p-5 flex flex-col items-center justify-center text-center border-2 ${
+                          card.learned === true
+                            ? "border-green-500/50 bg-green-900/20"
+                            : card.learned === false
+                            ? "border-red-500/50 bg-red-900/20"
+                            : "border-purple-500/50 bg-purple-900/20"
+                        }`}
+                      >
+                        <div className="text-xs text-gray-500 mb-3 uppercase tracking-wider">
+                          {targetLangObj.flag} {targetLangObj.name.split(" ")[0]}
+                        </div>
+                        <div
+                          className="text-2xl font-bold mb-2"
+                          dir={
+                            targetLang === "persian" || targetLang === "arabic" || targetLang === "hebrew"
+                              ? "rtl"
+                              : "ltr"
+                          }
+                        >
+                          {card.target}
+                        </div>
+                        {card.example && (
+                          <div className="text-xs text-gray-400 mt-2 italic leading-relaxed">
+                            {card.example}
+                          </div>
+                        )}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            speak(card.target, targetLang);
+                          }}
+                          className="mt-3 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+                        >
+                          <Volume2 className="w-4 h-4 text-purple-300" />
+                        </button>
+                      </div>
                     </div>
-                  </motion.div>
+                  </div>
 
                   {/* Action Buttons */}
                   {card.flipped && card.learned === null && (
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="flex gap-2 mt-2 justify-center"
+                      className="flex gap-2 mt-3 justify-center"
                     >
                       <button
                         onClick={() => markCard(card.id, false)}
@@ -614,7 +619,7 @@ Rules:
 
                   {/* Learned badge */}
                   {card.learned !== null && (
-                    <div className="flex justify-center mt-2">
+                    <div className="flex justify-center mt-3">
                       <span
                         className={`text-xs px-2 py-1 rounded-full ${
                           card.learned
