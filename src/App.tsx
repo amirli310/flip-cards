@@ -219,7 +219,7 @@ Rules:
           "X-Title": "WordFlip Language Game",
         },
         body: JSON.stringify({
-          model: "openai/gpt-4o-mini",
+          model: "openrouter/free",
           messages: [
             {
               role: "system",
