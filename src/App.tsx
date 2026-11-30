@@ -84,6 +84,7 @@ const STORAGE_KEYS = {
   API_KEY: "wordflip_api_key",
   SESSION: "wordflip_session",
   SETTINGS: "wordflip_settings",
+  SAVED_CARDS: "wordflip_saved_cards",
 };
 
 function App() {
@@ -122,6 +123,14 @@ function App() {
     (savedSettings?.difficulty as "beginner" | "intermediate" | "advanced") || "beginner"
   );
   const [cards, setCards] = useState<WordCard[]>(savedSession?.cards || []);
+  const [savedCards, setSavedCards] = useState<WordCard[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_CARDS) || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [activeView, setActiveView] = useState<"study" | "saved">("study");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -151,6 +160,15 @@ function App() {
       }
     }
   }, [cards, score, sourceLang, targetLang, topic, difficulty]);
+
+  // Keep saved flashcards between visits
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SAVED_CARDS, JSON.stringify(savedCards));
+    } catch (e) {
+      console.error("Failed to save flashcards:", e);
+    }
+  }, [savedCards]);
 
   // Save settings to localStorage
   useEffect(() => {
@@ -284,6 +302,14 @@ Rules:
     );
   };
 
+  const saveCard = (card: WordCard) => {
+    setSavedCards((prev) => prev.some((item) => item.id === card.id) ? prev : [...prev, { ...card, flipped: false }]);
+  };
+
+  const removeSavedCard = (id: string) => {
+    setSavedCards((prev) => prev.filter((card) => card.id !== id));
+  };
+
   const markCard = (id: string, learned: boolean) => {
     setCards((prev) =>
       prev.map((card) => (card.id === id ? { ...card, learned } : card))
@@ -345,6 +371,8 @@ Rules:
   const clearAllData = () => {
     localStorage.removeItem(STORAGE_KEYS.SESSION);
     localStorage.removeItem(STORAGE_KEYS.SETTINGS);
+    localStorage.removeItem(STORAGE_KEYS.SAVED_CARDS);
+    setSavedCards([]);
     setCards([]);
     setScore({ learned: 0, notLearned: 0 });
     setSourceLang("persian");
@@ -440,6 +468,12 @@ Rules:
             </h1>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setActiveView(activeView === "saved" ? "study" : "saved")}
+              className={`px-3 py-2 rounded-lg text-sm transition-colors ${activeView === "saved" ? "bg-purple-600 text-white" : "bg-white/10 hover:bg-white/20 text-gray-300"}`}
+            >
+              <Save className="w-4 h-4 inline mr-1" /> Saved ({savedCards.length})
+            </button>
             {/* API status indicator */}
             <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-full bg-green-500/10 border border-green-500/20">
               <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
@@ -607,6 +641,35 @@ Rules:
 
       {/* Main Content */}
       <main className="max-w-6xl mx-auto px-4 py-8">
+        {activeView === "saved" ? (
+          <section>
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-2xl font-bold">Saved Flashcards</h2>
+                <p className="text-gray-400 text-sm mt-1">{savedCards.length} cards saved on this device</p>
+              </div>
+              <button onClick={() => setActiveView("study")} className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm">Back to study</button>
+            </div>
+            {savedCards.length === 0 ? (
+              <div className="text-center py-16 text-gray-400">No saved cards yet. Save a card while studying to see it here.</div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {savedCards.map((card) => (
+                  <div key={card.id} className="rounded-xl border border-white/15 bg-white/5 p-5">
+                    <button onClick={() => setSavedCards((prev) => prev.map((item) => item.id === card.id ? { ...item, flipped: !item.flipped } : item))} className="w-full min-h-32 text-center flex flex-col items-center justify-center">
+                      <span className="text-xs text-gray-500 mb-3">{card.flipped ? "TRANSLATION" : "WORD"}</span>
+                      <span className="text-2xl font-bold">{card.flipped ? card.target : card.source}</span>
+                      {card.flipped && card.example && <span className="text-xs text-gray-400 mt-3">{card.example}</span>}
+                      <span className="text-xs text-purple-300 mt-4">Tap to flip</span>
+                    </button>
+                    <button onClick={() => removeSavedCard(card.id)} className="mt-3 w-full px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 text-sm flex items-center justify-center gap-2"><Trash2 className="w-4 h-4" /> Remove</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : (
+        <>
         {/* Error Message */}
         <AnimatePresence>
           {error && (
@@ -819,6 +882,16 @@ Rules:
                     </motion.div>
                   )}
 
+                  <div className="flex justify-center mt-3">
+                    <button
+                      onClick={() => saveCard(card)}
+                      disabled={savedCards.some((item) => item.id === card.id)}
+                      className="flex items-center gap-1 px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 rounded-lg text-sm text-purple-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <Save className="w-4 h-4" /> {savedCards.some((item) => item.id === card.id) ? "Saved" : "Save card"}
+                    </button>
+                  </div>
+
                   {/* Learned badge */}
                   {card.learned !== null && (
                     <div className="flex justify-center mt-3">
@@ -902,6 +975,8 @@ Rules:
               )}
             </AnimatePresence>
           </div>
+        )}
+        </>
         )}
       </main>
 
