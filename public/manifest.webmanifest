@@ -1,0 +1,19 @@
+{
+  "name": "WordFlip - Language Learning",
+  "short_name": "WordFlip",
+  "description": "Learn languages with AI-powered interactive flashcards.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0a1f",
+  "theme_color": "#0f0a1f",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
