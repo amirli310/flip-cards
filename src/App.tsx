@@ -112,7 +112,6 @@ function App() {
   const savedSession = loadSavedSession();
   const savedSettings = loadSavedSettings();
 
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem(STORAGE_KEYS.API_KEY) || "");
   const [showSettings, setShowSettings] = useState(false);
   const [sourceLang, setSourceLang] = useState(savedSettings?.sourceLang || "persian");
   const [targetLang, setTargetLang] = useState(savedSettings?.targetLang || "german");
@@ -133,8 +132,6 @@ function App() {
   const [error, setError] = useState("");
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(savedSession?.score || { learned: 0, notLearned: 0 });
-  const [showChangeKey, setShowChangeKey] = useState(false);
-  const [newKeyInput, setNewKeyInput] = useState("");
 
   const sourceLangObj = LANGUAGES.find((l) => l.code === sourceLang)!;
   const targetLangObj = LANGUAGES.find((l) => l.code === targetLang)!;
@@ -178,22 +175,7 @@ function App() {
     }
   }, [sourceLang, targetLang, topic, difficulty]);
 
-  const changeApiKey = () => {
-    if (!newKeyInput.trim()) return;
-    setApiKey(newKeyInput.trim());
-    localStorage.setItem(STORAGE_KEYS.API_KEY, newKeyInput.trim());
-    setShowChangeKey(false);
-    setNewKeyInput("");
-  };
-
   const generateCards = useCallback(async () => {
-    if (!apiKey.trim()) {
-      setShowSettings(true);
-      setShowChangeKey(true);
-      setError("Add your OpenRouter API key in Settings to generate flashcards.");
-      return;
-    }
-
     setLoading(true);
     setError("");
 
@@ -220,16 +202,13 @@ Rules:
 - Include natural, everyday vocabulary
 - Make sure the JSON is valid and parseable`;
 
-      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      const response = await fetch("https://g.pccreate.ir/wordflip/api.php", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-          "HTTP-Referer": window.location.origin,
-          "X-Title": "WordFlip Language Game",
         },
         body: JSON.stringify({
-          model: "openrouter/free",
+          model: "openai/gpt-4o-mini",
           messages: [
             {
               role: "system",
@@ -286,7 +265,7 @@ Rules:
     } finally {
       setLoading(false);
     }
-  }, [apiKey, sourceLang, targetLang, topic, difficulty, sourceLangObj, targetLangObj]);
+  }, [sourceLang, targetLang, topic, difficulty, sourceLangObj, targetLangObj]);
 
   const flipCard = (id: string) => {
     setCards((prev) =>
@@ -512,43 +491,6 @@ Rules:
                   <span>Cards auto-saved to this device</span>
                 </div>
                 <div className="flex gap-2">
-                  {/* Change API Key - hidden behind a toggle */}
-                  {!showChangeKey ? (
-                    <button
-                      onClick={() => setShowChangeKey(true)}
-                      className="px-3 py-1.5 text-xs bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-gray-500 hover:text-gray-300 transition-colors"
-                    >
-                      {apiKey ? "Change API Key" : "Add API Key"}
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="password"
-                        value={newKeyInput}
-                        onChange={(e) => setNewKeyInput(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && changeApiKey()}
-                        placeholder="New API key..."
-                        className="px-3 py-1.5 text-sm bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:border-purple-500 text-white placeholder-gray-500 w-48"
-                        autoFocus
-                      />
-                      <button
-                        onClick={changeApiKey}
-                        disabled={!newKeyInput.trim()}
-                        className="px-3 py-1.5 text-xs bg-purple-600 hover:bg-purple-700 rounded-lg text-white disabled:opacity-50 transition-colors"
-                      >
-                        Save
-                      </button>
-                      <button
-                        onClick={() => {
-                          setShowChangeKey(false);
-                          setNewKeyInput("");
-                        }}
-                        className="px-3 py-1.5 text-xs bg-white/10 hover:bg-white/20 rounded-lg text-gray-400 transition-colors"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  )}
                   <button
                     onClick={clearAllData}
                     className="px-3 py-1.5 text-xs bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-colors flex items-center gap-1"
