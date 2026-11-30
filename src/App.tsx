@@ -681,7 +681,7 @@ Rules:
                       className={`flip-card-inner ${card.flipped ? "flipped" : ""}`}
                       onClick={() => flipCard(card.id)}
                     >
-                      {/* Front - Source Language */}
+                      {/* Front - Learning Language */}
                       <div
                         className={`flip-card-face flip-card-front rounded-xl p-5 flex flex-col items-center justify-center text-center border-2 ${
                           card.learned === true
@@ -714,7 +714,7 @@ Rules:
                         </div>
                       </div>
 
-                      {/* Back - Target Language */}
+                      {/* Back - Translation Language */}
                       <div
                         className={`flip-card-face flip-card-back rounded-xl p-5 flex flex-col items-center justify-center text-center border-2 ${
                           card.learned === true
