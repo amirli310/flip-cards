@@ -692,12 +692,12 @@ Rules:
                         }`}
                       >
                         <div className="text-xs text-gray-500 mb-3 uppercase tracking-wider">
-                          {sourceLangObj.flag} {sourceLangObj.name.split(" ")[0]}
+                          {targetLangObj.flag} {targetLangObj.name.split(" ")[0]}
                         </div>
                         <div
                           className="text-2xl font-bold mb-2"
                           dir={
-                            sourceLang === "persian" || sourceLang === "arabic" || sourceLang === "hebrew"
+                            targetLang === "persian" || targetLang === "arabic" || targetLang === "hebrew"
                               ? "rtl"
                               : "ltr"
                           }
@@ -730,7 +730,7 @@ Rules:
                         <div
                           className="text-2xl font-bold mb-2"
                           dir={
-                            targetLang === "persian" || targetLang === "arabic" || targetLang === "hebrew"
+                            sourceLang === "persian" || sourceLang === "arabic" || sourceLang === "hebrew"
                               ? "rtl"
                               : "ltr"
                           }
