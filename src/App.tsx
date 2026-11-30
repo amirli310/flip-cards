@@ -654,17 +654,47 @@ Rules:
               <div className="text-center py-16 text-gray-400">No saved cards yet. Save a card while studying to see it here.</div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {savedCards.map((card) => (
-                  <div key={card.id} className="rounded-xl border border-white/15 bg-white/5 p-5">
-                    <button onClick={() => setSavedCards((prev) => prev.map((item) => item.id === card.id ? { ...item, flipped: !item.flipped } : item))} className="w-full min-h-32 text-center flex flex-col items-center justify-center">
-                      <span className="text-xs text-gray-500 mb-3">{card.flipped ? "TRANSLATION" : "WORD"}</span>
-                      <span className="text-2xl font-bold">{card.flipped ? card.target : card.source}</span>
-                      {card.flipped && card.example && <span className="text-xs text-gray-400 mt-3">{card.example}</span>}
-                      <span className="text-xs text-purple-300 mt-4">Tap to flip</span>
-                    </button>
-                    <button onClick={() => removeSavedCard(card.id)} className="mt-3 w-full px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 text-sm flex items-center justify-center gap-2"><Trash2 className="w-4 h-4" /> Remove</button>
-                  </div>
-                ))}
+                <AnimatePresence>
+                  {savedCards.map((card, index) => (
+                    <motion.div
+                      key={card.id}
+                      layout
+                      initial={{ opacity: 0, y: 24, scale: 0.94 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -16, scale: 0.92 }}
+                      transition={{ duration: 0.28, delay: index * 0.04 }}
+                      whileHover={{ y: -4 }}
+                      className="rounded-xl border border-white/15 bg-white/5 p-4"
+                    >
+                      <div className="flip-card-container">
+                        <div
+                          className={`flip-card-inner ${card.flipped ? "flipped" : ""}`}
+                          onClick={() => setSavedCards((prev) => prev.map((item) => item.id === card.id ? { ...item, flipped: !item.flipped } : item))}
+                        >
+                          <div className="flip-card-face flip-card-front rounded-xl border-2 border-white/15 bg-white/5 text-center">
+                            <span className="text-xs text-gray-500 mb-3 uppercase tracking-wider">WORD</span>
+                            <span className="text-2xl font-bold">{card.source}</span>
+                            {card.pronunciation && <span className="text-sm text-purple-300 italic mt-2">/{card.pronunciation}/</span>}
+                            <span className="text-xs text-purple-300 mt-4">Tap to flip</span>
+                          </div>
+                          <div className="flip-card-face flip-card-back rounded-xl border-2 border-purple-500/40 bg-purple-900/30 text-center">
+                            <span className="text-xs text-gray-500 mb-3 uppercase tracking-wider">TRANSLATION</span>
+                            <span className="text-2xl font-bold">{card.target}</span>
+                            {card.example && <span className="text-xs text-gray-300 mt-3">{card.example}</span>}
+                            <span className="text-xs text-purple-300 mt-4">Tap to flip back</span>
+                          </div>
+                        </div>
+                      </div>
+                      <motion.button
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => removeSavedCard(card.id)}
+                        className="mt-3 w-full px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 text-sm flex items-center justify-center gap-2 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" /> Remove
+                      </motion.button>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
               </div>
             )}
           </section>
