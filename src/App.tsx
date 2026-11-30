@@ -181,18 +181,18 @@ function App() {
 
     try {
       const prompt = `Generate exactly 8 word/phrase pairs for language learning.
-Source language: ${sourceLangObj.name}
-Target language: ${targetLangObj.name}
+Word language (show this on the front): ${targetLangObj.name}
+Translation language (show this on the back): ${sourceLangObj.name}
 Topic: ${topic}
 Difficulty: ${difficulty}
 
 Return ONLY a valid JSON array with this exact structure, no other text:
 [
   {
-    "source": "word in ${sourceLangObj.name}",
-    "target": "translation in ${targetLangObj.name}",
-    "pronunciation": "phonetic pronunciation of the source word",
-    "example": "a short example sentence using the word in ${targetLangObj.name} with its translation"
+    "source": "word in ${targetLangObj.name}",
+    "target": "translation in ${sourceLangObj.name}",
+    "pronunciation": "phonetic pronunciation of the word in ${targetLangObj.name}",
+    "example": "a short example sentence in ${targetLangObj.name} with its translation in ${sourceLangObj.name}"
   }
 ]
 
@@ -406,7 +406,7 @@ Rules:
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm text-gray-400 mb-1 flex items-center gap-2">
-                    <Languages className="w-4 h-4" /> From (Source Language)
+                    <Languages className="w-4 h-4" /> From (Your language / translation)
                   </label>
                   <div className="relative">
                     <select
@@ -425,7 +425,7 @@ Rules:
                 </div>
                 <div>
                   <label className="text-sm text-gray-400 mb-1 flex items-center gap-2">
-                    <Languages className="w-4 h-4" /> To (Target Language)
+                    <Languages className="w-4 h-4" /> To (Language to learn)
                   </label>
                   <div className="relative">
                     <select
@@ -725,7 +725,7 @@ Rules:
                         }`}
                       >
                         <div className="text-xs text-gray-500 mb-3 uppercase tracking-wider">
-                          {targetLangObj.flag} {targetLangObj.name.split(" ")[0]}
+                          {sourceLangObj.flag} {sourceLangObj.name.split(" ")[0]}
                         </div>
                         <div
                           className="text-2xl font-bold mb-2"
@@ -745,7 +745,7 @@ Rules:
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            speak(card.target, targetLang);
+                            speak(card.target, sourceLang);
                           }}
                           className="mt-3 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                         >
