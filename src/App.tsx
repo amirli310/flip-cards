@@ -113,8 +113,6 @@ function App() {
   const savedSettings = loadSavedSettings();
 
   const [apiKey, setApiKey] = useState(() => localStorage.getItem(STORAGE_KEYS.API_KEY) || "");
-  const [showSetup, setShowSetup] = useState(!localStorage.getItem(STORAGE_KEYS.API_KEY));
-  const [setupKeyInput, setSetupKeyInput] = useState("");
   const [showSettings, setShowSettings] = useState(false);
   const [sourceLang, setSourceLang] = useState(savedSettings?.sourceLang || "persian");
   const [targetLang, setTargetLang] = useState(savedSettings?.targetLang || "german");
@@ -180,14 +178,6 @@ function App() {
     }
   }, [sourceLang, targetLang, topic, difficulty]);
 
-  const completeSetup = () => {
-    if (!setupKeyInput.trim()) return;
-    setApiKey(setupKeyInput.trim());
-    localStorage.setItem(STORAGE_KEYS.API_KEY, setupKeyInput.trim());
-    setShowSetup(false);
-    setSetupKeyInput("");
-  };
-
   const changeApiKey = () => {
     if (!newKeyInput.trim()) return;
     setApiKey(newKeyInput.trim());
@@ -198,7 +188,9 @@ function App() {
 
   const generateCards = useCallback(async () => {
     if (!apiKey.trim()) {
-      setShowSetup(true);
+      setShowSettings(true);
+      setShowChangeKey(true);
+      setError("Add your OpenRouter API key in Settings to generate flashcards.");
       return;
     }
 
@@ -381,75 +373,6 @@ Rules:
     setDifficulty("beginner");
   };
 
-  // ==================== FIRST TIME SETUP SCREEN ====================
-  if (showSetup) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 text-white flex items-center justify-center px-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-md w-full"
-        >
-          <div className="text-center mb-8">
-            <motion.div
-              animate={{ rotate: [0, 10, -10, 0] }}
-              transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-              className="inline-block mb-4"
-            >
-              <BookOpen className="w-16 h-16 text-purple-400" />
-            </motion.div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent mb-2">
-              Welcome to WordFlip
-            </h1>
-            <p className="text-gray-400">
-              AI-powered flashcard game for learning new languages
-            </p>
-          </div>
-
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
-            <div className="flex items-center gap-2 text-sm text-gray-400">
-              <Shield className="w-4 h-4 text-green-400" />
-              <span>Your key is stored locally and never sent anywhere except OpenRouter</span>
-            </div>
-
-            <div>
-              <label className="text-sm text-gray-300 mb-2 block">
-                Enter your OpenRouter API Key
-              </label>
-              <input
-                type="password"
-                value={setupKeyInput}
-                onChange={(e) => setSetupKeyInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && completeSetup()}
-                placeholder="sk-or-v1-..."
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:border-purple-500 text-white placeholder-gray-500"
-                autoFocus
-              />
-            </div>
-
-            <button
-              onClick={completeSetup}
-              disabled={!setupKeyInput.trim()}
-              className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg font-semibold shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 transition-shadow disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              <Sparkles className="w-5 h-5" />
-              Get Started
-            </button>
-
-            <a
-              href="https://openrouter.ai/keys"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block text-center text-sm text-purple-400 hover:text-purple-300 underline"
-            >
-              Don't have a key? Get one at openrouter.ai →
-            </a>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
-
   // ==================== MAIN APP ====================
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 text-white">
@@ -595,7 +518,7 @@ Rules:
                       onClick={() => setShowChangeKey(true)}
                       className="px-3 py-1.5 text-xs bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-gray-500 hover:text-gray-300 transition-colors"
                     >
-                      Change API Key
+                      {apiKey ? "Change API Key" : "Add API Key"}
                     </button>
                   ) : (
                     <div className="flex items-center gap-2">
