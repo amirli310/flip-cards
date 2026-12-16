@@ -113,6 +113,18 @@ function App() {
   const savedSettings = loadSavedSettings();
 
   const [showSettings, setShowSettings] = useState(false);
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem(STORAGE_KEYS.API_KEY) || "");
+  const [apiKeyInput, setApiKeyInput] = useState(() => localStorage.getItem(STORAGE_KEYS.API_KEY) || "");
+  const [showApiKeySetup, setShowApiKeySetup] = useState(() => !localStorage.getItem(STORAGE_KEYS.API_KEY));
+
+  const saveApiKey = () => {
+    const key = apiKeyInput.trim();
+    if (!key) return;
+    localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+    setApiKey(key);
+    setShowApiKeySetup(false);
+    setError("");
+  };
   const [sourceLang, setSourceLang] = useState(savedSettings?.sourceLang || "persian");
   const [targetLang, setTargetLang] = useState(savedSettings?.targetLang || "german");
   const [topic, setTopic] = useState(savedSettings?.topic || "everyday conversation");
@@ -176,6 +188,11 @@ function App() {
   }, [sourceLang, targetLang, topic, difficulty]);
 
   const generateCards = useCallback(async () => {
+    if (!apiKey.trim()) {
+      setShowApiKeySetup(true);
+      setError("Please enter your OpenRouter API key first.");
+      return;
+    }
     setLoading(true);
     setError("");
 
@@ -202,10 +219,13 @@ Rules:
 - Include natural, everyday vocabulary
 - Make sure the JSON is valid and parseable`;
 
-      const response = await fetch("https://g.pccreate.ir/wordflip/api.php", {
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+          "HTTP-Referer": window.location.origin,
+          "X-Title": "WordFlip",
         },
         body: JSON.stringify({
           model: "openai/gpt-4o-mini",
@@ -265,7 +285,7 @@ Rules:
     } finally {
       setLoading(false);
     }
-  }, [sourceLang, targetLang, topic, difficulty, sourceLangObj, targetLangObj]);
+  }, [sourceLang, targetLang, topic, difficulty, sourceLangObj, targetLangObj, apiKey]);
 
   const flipCard = (id: string) => {
     setCards((prev) =>
@@ -376,11 +396,15 @@ Rules:
             >
               <Save className="w-4 h-4 inline mr-1" /> Saved ({savedCards.length})
             </button>
-            {/* API status indicator */}
-            <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-full bg-green-500/10 border border-green-500/20">
-              <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              <span className="text-xs text-green-400">API Connected</span>
-            </div>
+            {/* API key status */}
+            <button
+              onClick={() => { setApiKeyInput(apiKey); setShowApiKeySetup(true); }}
+              className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-full bg-white/10 border border-white/10"
+              title="Manage OpenRouter API key"
+            >
+              <div className={`w-2 h-2 rounded-full ${apiKey ? "bg-green-400" : "bg-amber-400"}`} />
+              <span className="text-xs text-gray-300">{apiKey ? "API key saved" : "Add API key"}</span>
+            </button>
             <button
               onClick={() => setShowSettings(!showSettings)}
               className="p-2 rounded-lg hover:bg-white/10 transition-colors"
@@ -391,7 +415,50 @@ Rules:
         </div>
       </header>
 
-      {/* Settings Panel - NO API KEY VISIBLE */}
+      {/* API key setup */}
+      <AnimatePresence>
+        {showApiKeySetup && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              className="w-full max-w-md rounded-2xl border border-purple-400/30 bg-slate-900 p-6 shadow-2xl"
+            >
+              <div className="text-3xl mb-3">🔑</div>
+              <h2 className="text-xl font-bold mb-2">Connect OpenRouter</h2>
+              <p className="text-sm text-gray-400 mb-4">
+                Enter your OpenRouter API key to generate flashcards. It is saved only in this browser on this device.
+              </p>
+              <input
+                type="password"
+                autoComplete="off"
+                value={apiKeyInput}
+                onChange={(e) => setApiKeyInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") saveApiKey(); }}
+                placeholder="sk-or-v1-..."
+                className="w-full px-4 py-3 mb-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-purple-500"
+              />
+              <button
+                onClick={saveApiKey}
+                disabled={!apiKeyInput.trim()}
+                className="w-full px-4 py-3 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg font-semibold disabled:opacity-40"
+              >
+                Save API key and continue
+              </button>
+              <p className="text-xs text-gray-500 mt-3">
+                Get a key from openrouter.ai/keys. Never share your key with anyone.
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Settings Panel */}
       <AnimatePresence>
         {showSettings && (
           <motion.div
@@ -482,6 +549,24 @@ Rules:
                     ))}
                   </div>
                 </div>
+              </div>
+
+              {/* API key management */}
+              <div className="border-t border-white/10 pt-4 space-y-2">
+                <label className="text-sm text-gray-400">OpenRouter API key</label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={apiKeyInput}
+                    onChange={(e) => setApiKeyInput(e.target.value)}
+                    placeholder="sk-or-v1-..."
+                    className="flex-1 min-w-0 px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white"
+                  />
+                  <button onClick={saveApiKey} disabled={!apiKeyInput.trim()} className="px-4 py-2 bg-purple-600 rounded-lg disabled:opacity-40">Save key</button>
+                  {apiKey && <button onClick={() => { localStorage.removeItem(STORAGE_KEYS.API_KEY); setApiKey(""); setApiKeyInput(""); setShowApiKeySetup(true); }} className="px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-lg text-red-300">Remove key</button>}
+                </div>
+                <p className="text-xs text-gray-500">Stored in this browser only. Requests go directly to OpenRouter.</p>
               </div>
 
               {/* Data Management */}
